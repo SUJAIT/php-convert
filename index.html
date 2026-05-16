@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>NID Server Copy – PDF Generator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Tiro+Bangla:ital@0;1&family=DM+Mono:wght@400;500&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --green:   #1a6b3a;
+      --gold:    #c8962a;
+      --red:     #b32020;
+      --dark:    #0d1a12;
+      --card:    #f7f5ef;
+      --border:  #c8b87a;
+      --text:    #1c1c1c;
+      --muted:   #6b6b5a;
+      --success: #1a6b3a;
+      --error:   #b32020;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Tiro Bangla', serif;
+      background: var(--dark);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      overflow-x: hidden;
+    }
+
+    /* ── Background texture ── */
+    body::before {
+      content: '';
+      position: fixed; inset: 0; z-index: 0;
+      background:
+        radial-gradient(ellipse 80% 60% at 50% 0%, rgba(26,107,58,.45) 0%, transparent 65%),
+        repeating-linear-gradient(0deg, transparent, transparent 39px, rgba(200,182,122,.05) 40px),
+        repeating-linear-gradient(90deg, transparent, transparent 39px, rgba(200,182,122,.05) 40px);
+      pointer-events: none;
+    }
+
+    /* ── Header ── */
+    header {
+      position: relative; z-index: 2;
+      width: 100%; max-width: 780px;
+      padding: 48px 24px 0;
+      text-align: center;
+    }
+
+    .emblem {
+      width: 72px; height: 72px;
+      margin: 0 auto 16px;
+      border-radius: 50%;
+      background: var(--gold);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 36px;
+      box-shadow: 0 0 0 4px rgba(200,150,42,.25), 0 8px 32px rgba(0,0,0,.5);
+      animation: pulse 3s ease-in-out infinite;
+    }
+    @keyframes pulse {
+      0%,100% { box-shadow: 0 0 0 4px rgba(200,150,42,.25), 0 8px 32px rgba(0,0,0,.5); }
+      50%      { box-shadow: 0 0 0 10px rgba(200,150,42,.1), 0 8px 32px rgba(0,0,0,.5); }
+    }
+
+    .title-en {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(18px, 4vw, 26px);
+      color: var(--gold);
+      letter-spacing: .04em;
+      line-height: 1.2;
+    }
+    .title-bn {
+      font-family: 'Tiro Bangla', serif;
+      font-size: clamp(14px, 3vw, 18px);
+      color: rgba(200,182,122,.7);
+      margin-top: 6px;
+    }
+    .divider {
+      width: 120px; height: 2px;
+      background: linear-gradient(90deg, transparent, var(--gold), transparent);
+      margin: 20px auto;
+    }
+
+    /* ── Card ── */
+    .card {
+      position: relative; z-index: 2;
+      width: 100%; max-width: 580px;
+      margin: 32px auto 48px;
+      background: var(--card);
+      border-radius: 4px;
+      border-top: 4px solid var(--green);
+      box-shadow:
+        0 2px 0 var(--border),
+        0 24px 64px rgba(0,0,0,.5),
+        inset 0 0 0 1px rgba(200,182,122,.3);
+      overflow: hidden;
+    }
+
+    .card-header {
+      background: var(--green);
+      padding: 18px 28px;
+      display: flex; align-items: center; gap: 12px;
+    }
+    .card-header-icon { font-size: 22px; }
+    .card-header-text { color: #fff; }
+    .card-header-text strong { display: block; font-size: 15px; font-family: 'Playfair Display', serif; }
+    .card-header-text span   { font-size: 12px; opacity: .75; font-family: 'DM Mono', monospace; }
+
+    .card-body { padding: 32px 28px 28px; }
+
+    /* ── Form ── */
+    .field { margin-bottom: 22px; }
+
+    label {
+      display: block;
+      font-size: 12px;
+      font-family: 'DM Mono', monospace;
+      letter-spacing: .08em;
+      color: var(--muted);
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+    label span { color: var(--red); margin-left: 2px; }
+
+    input[type="text"],
+    input[type="date"] {
+      width: 100%;
+      padding: 13px 16px;
+      border: 1.5px solid #d4c98a;
+      border-radius: 3px;
+      background: #fff;
+      font-family: 'DM Mono', monospace;
+      font-size: 15px;
+      color: var(--text);
+      outline: none;
+      transition: border-color .2s, box-shadow .2s;
+      letter-spacing: .04em;
+    }
+    input:focus {
+      border-color: var(--green);
+      box-shadow: 0 0 0 3px rgba(26,107,58,.12);
+    }
+    input::placeholder { color: #bbb; }
+
+    .hint {
+      margin-top: 5px;
+      font-size: 11px;
+      font-family: 'DM Mono', monospace;
+      color: var(--muted);
+    }
+
+    /* ── Buttons ── */
+    .btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 28px;
+    }
+
+    .btn {
+      padding: 14px 10px;
+      border: none; border-radius: 3px;
+      font-family: 'DM Mono', monospace;
+      font-size: 13px; letter-spacing: .06em;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      transition: transform .12s, box-shadow .12s, opacity .15s;
+      position: relative; overflow: hidden;
+    }
+    .btn:active { transform: translateY(1px); }
+    .btn:disabled { opacity: .5; cursor: not-allowed; }
+
+    .btn-search {
+      background: var(--green);
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(26,107,58,.35);
+    }
+    .btn-search:hover:not(:disabled) {
+      box-shadow: 0 6px 20px rgba(26,107,58,.45);
+      transform: translateY(-1px);
+    }
+
+    .btn-pdf {
+      background: var(--red);
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(179,32,32,.35);
+    }
+    .btn-pdf:hover:not(:disabled) {
+      box-shadow: 0 6px 20px rgba(179,32,32,.45);
+      transform: translateY(-1px);
+    }
+
+    /* spinning loader */
+    .spinner {
+      width: 16px; height: 16px;
+      border: 2px solid rgba(255,255,255,.3);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin .7s linear infinite;
+      display: none;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Result panel ── */
+    #result-panel {
+      display: none;
+      margin-top: 24px;
+      border-top: 1.5px dashed var(--border);
+      padding-top: 22px;
+    }
+
+    .result-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 14px; color: var(--green);
+      margin-bottom: 16px;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .result-title::after {
+      content: ''; flex: 1; height: 1px;
+      background: linear-gradient(90deg, var(--border), transparent);
+    }
+
+    .data-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px 16px;
+    }
+
+    .data-row {
+      background: #fff;
+      border: 1px solid #e8dfa8;
+      border-radius: 3px;
+      padding: 10px 12px;
+      animation: fadeUp .3s ease both;
+    }
+    .data-row.full { grid-column: 1 / -1; }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(6px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .data-label {
+      font-family: 'DM Mono', monospace;
+      font-size: 10px; letter-spacing: .07em;
+      color: var(--muted); text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+    .data-value {
+      font-size: 14px; font-weight: 600; color: var(--text);
+      word-break: break-all;
+    }
+    .data-value.blood { color: var(--red); }
+    .data-value.nid   { font-family: 'DM Mono', monospace; font-size: 15px; color: var(--green); }
+
+    /* ── Alert ── */
+    .alert {
+      padding: 12px 16px; border-radius: 3px;
+      font-size: 13px; margin-top: 16px;
+      display: none;
+      animation: fadeUp .25s ease;
+    }
+    .alert-error   { background: #fdf0f0; border-left: 3px solid var(--red);   color: var(--red); }
+    .alert-success { background: #f0fdf4; border-left: 3px solid var(--green); color: var(--green); }
+
+    /* ── Footer ── */
+    footer {
+      position: relative; z-index: 2;
+      text-align: center;
+      padding: 0 24px 36px;
+      font-family: 'DM Mono', monospace;
+      font-size: 11px; color: rgba(200,182,122,.4);
+      letter-spacing: .06em;
+    }
+
+    /* ── Responsive ── */
+    @media (max-width: 480px) {
+      .card-body { padding: 24px 18px 20px; }
+      .btn-row   { grid-template-columns: 1fr; }
+      .data-grid { grid-template-columns: 1fr; }
+      .data-row.full { grid-column: 1; }
+    }
+  </style>
+</head>
+<body>
+
+
+
+<div class="card">
+  <div class="card-header">
+    <div class="card-header-icon">🪪</div>
+    <div class="card-header-text">
+      <strong>NID Server Copy</strong>
+      <span>SEARCH &amp; DOWNLOAD PDF</span>
+    </div>
+  </div>
+
+  <div class="card-body">
+
+    <!-- NID field -->
+    <div class="field">
+      <label>NID নম্বর <span>*</span></label>
+      <input type="text" id="nid" placeholder="10 বা 17 সংখ্যার NID নম্বর"
+             maxlength="17" autocomplete="off" inputmode="numeric"/>
+      <div class="hint">১৩ সংখ্যার NID হলে জন্মসাল যোগ করে ১৭ সংখ্যা করুন</div>
+    </div>
+
+    <!-- DOB field -->
+    <div class="field">
+      <label>জন্ম তারিখ <span>*</span></label>
+      <input type="date" id="dob"/>
+      <div class="hint">Format: YYYY-MM-DD</div>
+    </div>
+
+    <!-- Alert box -->
+    <div class="alert alert-error"   id="alert-error"></div>
+    <div class="alert alert-success" id="alert-success"></div>
+
+    <!-- Buttons -->
+    <div class="btn-row">
+      <button class="btn btn-search" id="btn-search" onclick="doSearch()">
+        <div class="spinner" id="spin-search"></div>
+        <span id="lbl-search">🔍 তথ্য অনুসন্ধান</span>
+      </button>
+      <button class="btn btn-pdf" id="btn-pdf" onclick="doPdf()" disabled>
+        <div class="spinner" id="spin-pdf"></div>
+        <span id="lbl-pdf">📄 PDF ডাউনলোড</span>
+      </button>
+    </div>
+
+    <!-- Result panel -->
+    <div id="result-panel">
+      <div class="result-title">👤 ব্যক্তিগত তথ্য</div>
+      <div class="data-grid" id="data-grid"></div>
+    </div>
+
+  </div><!-- /card-body -->
+</div><!-- /card -->
+
+
+<script>
+  // ── Config: point to your PHP file ──────────────────────────────────────
+  // If index.html and nid_server_copy.php are in the same folder:
+  const API = 'nid_server_copy.php';
+  // For a different server, e.g.: const API = 'http://localhost:8000/nid_server_copy.php';
+
+  // ── State ────────────────────────────────────────────────────────────────
+  let searchDone = false;
+
+  // ── Helpers ──────────────────────────────────────────────────────────────
+  const $ = id => document.getElementById(id);
+
+  function showAlert(type, msg) {
+    $('alert-error').style.display   = 'none';
+    $('alert-success').style.display = 'none';
+    const el = $('alert-' + type);
+    el.textContent  = msg;
+    el.style.display = 'block';
+  }
+  function hideAlerts() {
+    $('alert-error').style.display   = 'none';
+    $('alert-success').style.display = 'none';
+  }
+
+  function setLoading(btn, isLoading) {
+    $('btn-search').disabled = isLoading;
+    $('btn-pdf').disabled    = isLoading || !searchDone;
+    $('spin-'  + btn).style.display = isLoading ? 'block' : 'none';
+    $('lbl-'   + btn).style.display = isLoading ? 'none'  : 'inline';
+  }
+
+  function getParams() {
+    const nid = $('nid').value.trim();
+    const dob = $('dob').value.trim();
+    if (!nid || !dob) { showAlert('error', 'NID নম্বর এবং জন্ম তারিখ পূরণ করুন।'); return null; }
+    if (nid.length !== 10 && nid.length !== 17) {
+      showAlert('error', 'NID অবশ্যই ১০ বা ১৭ সংখ্যার হতে হবে।'); return null;
+    }
+    return { nid, dob };
+  }
+
+  // ── Search ───────────────────────────────────────────────────────────────
+  async function doSearch() {
+    const p = getParams();
+    if (!p) return;
+
+    hideAlerts();
+    setLoading('search', true);
+    $('result-panel').style.display = 'none';
+    searchDone = false;
+
+    try {
+      const res  = await fetch(`${API}?action=search&nid=${encodeURIComponent(p.nid)}&dob=${encodeURIComponent(p.dob)}`);
+      const json = await res.json();
+
+      if (!json.success) {
+        showAlert('error', json.message || 'তথ্য পাওয়া যায়নি।');
+        return;
+      }
+
+      renderData(json.data);
+      showAlert('success', 'তথ্য সফলভাবে পাওয়া গেছে। এখন PDF ডাউনলোড করুন।');
+      searchDone = true;
+      $('btn-pdf').disabled = false;
+
+    } catch (e) {
+      showAlert('error', 'সার্ভার কানেকশন ব্যর্থ। PHP সার্ভার চালু আছে কিনা দেখুন।');
+    } finally {
+      setLoading('search', false);
+    }
+  }
+
+  // ── Render data grid ─────────────────────────────────────────────────────
+  function renderData(d) {
+    const fields = [
+      { label: 'NID নম্বর',        key: 'nid',           cls: 'nid',   full: false },
+      { label: 'পিন নম্বর',        key: 'pin',           cls: '',      full: false },
+      { label: 'নাম (বাংলা)',      key: 'name',          cls: '',      full: true  },
+      { label: 'নাম (ইংরেজি)',     key: 'nameEn',        cls: '',      full: true  },
+      { label: 'জন্ম তারিখ',       key: 'dob',           cls: '',      full: false },
+      { label: 'রক্তের গ্রুপ',     key: 'bloodGroup',    cls: 'blood', full: false },
+      { label: 'পিতার নাম',        key: 'father',        cls: '',      full: false },
+      { label: 'মাতার নাম',        key: 'mother',        cls: '',      full: false },
+      { label: 'স্বামী/স্ত্রী',   key: 'spouse',        cls: '',      full: false },
+      { label: 'লিঙ্গ',            key: 'gender',        cls: '',      full: false },
+      { label: 'ধর্ম',             key: 'religion',      cls: '',      full: false },
+      { label: 'ভোটার নম্বর',      key: 'voterNo',       cls: '',      full: false },
+      { label: 'বর্তমান ঠিকানা',  key: 'preAddressLine',cls: '',      full: true  },
+      { label: 'স্থায়ী ঠিকানা',  key: 'perAddressLine',cls: '',      full: true  },
+    ];
+
+    const grid = $('data-grid');
+    grid.innerHTML = '';
+
+    fields.forEach((f, i) => {
+      const val = d[f.key] || '—';
+      const div = document.createElement('div');
+      div.className = 'data-row' + (f.full ? ' full' : '');
+      div.style.animationDelay = (i * 40) + 'ms';
+      div.innerHTML = `
+        <div class="data-label">${f.label}</div>
+        <div class="data-value ${f.cls}">${escHtml(val)}</div>
+      `;
+      grid.appendChild(div);
+    });
+
+    $('result-panel').style.display = 'block';
+  }
+
+  function escHtml(s) {
+    return String(s)
+      .replace(/&/g,'&amp;').replace(/</g,'&lt;')
+      .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  // ── PDF download ─────────────────────────────────────────────────────────
+  async function doPdf() {
+    const p = getParams();
+    if (!p) return;
+
+    hideAlerts();
+    setLoading('pdf', true);
+
+    try {
+      const res = await fetch(
+        `${API}?action=pdf&nid=${encodeURIComponent(p.nid)}&dob=${encodeURIComponent(p.dob)}`
+      );
+
+      if (!res.ok) {
+        const json = await res.json().catch(() => ({}));
+        showAlert('error', json.message || 'PDF তৈরিতে সমস্যা হয়েছে।');
+        return;
+      }
+
+      const contentType = res.headers.get('Content-Type') || '';
+      if (!contentType.includes('pdf')) {
+        const json = await res.json().catch(() => ({}));
+        showAlert('error', json.message || 'PDF তৈরিতে সমস্যা হয়েছে।');
+        return;
+      }
+
+      // Trigger browser download
+      const blob = await res.blob();
+      const url  = URL.createObjectURL(blob);
+      const a    = document.createElement('a');
+      a.href     = url;
+      a.download = `NID_${p.nid}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+
+      showAlert('success', 'PDF সফলভাবে ডাউনলোড হয়েছে।');
+
+    } catch (e) {
+      showAlert('error', 'সার্ভার কানেকশন ব্যর্থ। PHP সার্ভার চালু আছে কিনা দেখুন।');
+    } finally {
+      setLoading('pdf', false);
+    }
+  }
+
+  // ── Enter key support ────────────────────────────────────────────────────
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Enter') doSearch();
+  });
+</script>
+</body>
+</html>
